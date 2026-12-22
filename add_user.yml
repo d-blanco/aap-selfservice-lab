@@ -1,0 +1,26 @@
+---
+- name: Add an ops user to every bankapp server
+  hosts: bankapp
+  become: true
+
+  tasks:
+    - name: Create the user
+      ansible.builtin.user:
+        name: "{{ new_user }}"
+        state: present
+
+    - name: Grant sudo
+      ansible.builtin.copy:
+        content: "{{ new_user }} ALL=(ALL) NOPASSWD: ALL\n"
+        dest: "/etc/sudoers.d/ops-{{ new_user }}"
+        owner: root
+        group: root
+        mode: "0440"
+        validate: /usr/sbin/visudo -cf %s
+      when: new_user_sudo == 'yes'
+
+    - name: Remove sudo
+      ansible.builtin.file:
+        path: "/etc/sudoers.d/ops-{{ new_user }}"
+        state: absent
+      when: new_user_sudo == 'no'
